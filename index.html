@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airside Command Center — Unit MO LCC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --teal:#2DD4BF; --lime:#84CC16; --em:#10B981;
+            --dark:#040d08; --dark2:#071a11;
+            --card:rgba(11,25,18,0.75); --text:#E2E8F0; --muted:#94A3B8;
+            --glow:0 0 20px rgba(45,212,191,0.35); --r:14px; --rs:8px;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        html{scroll-behavior:smooth;}
+        body{font-family:'Space Grotesk',sans-serif;background:var(--dark2);color:var(--text);min-height:100vh;overflow-x:hidden;padding-top:44px;padding-bottom:20px;}
+
+        /* ══ STATUS BAR (TOP FIXED) ══ */
+        .status-bar{position:fixed;top:0;left:0;width:100%;background:rgba(4,13,8,0.97);border-bottom:1px solid rgba(45,212,191,0.25);z-index:10000;display:flex;justify-content:center;align-items:center;gap:clamp(8px,2vw,28px);padding:8px 16px;font-family:'Share Tech Mono',monospace;font-size:clamp(9px,1.8vw,11px);color:var(--teal);backdrop-filter:blur(12px);flex-wrap:wrap;text-align:center;letter-spacing:0.8px;}
+        .status-bar span{display:flex;align-items:center;gap:5px;white-space:nowrap;}
+        .status-bar i{color:var(--lime);font-size:11px;}
+        .sb-dot{width:7px;height:7px;background:var(--em);border-radius:50%;animation:pulse 1.8s infinite;flex-shrink:0;}
+
+        /* ══ BG ══ */
+        .bg-layer{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 15% 10%,rgba(45,212,191,0.08) 0%,transparent 60%),radial-gradient(ellipse 70% 50% at 85% 90%,rgba(132,204,22,0.07) 0%,transparent 60%),var(--dark2);}
+        .grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(45,212,191,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(45,212,191,0.035) 1px,transparent 1px);background-size:40px 40px;}
+        .orb{position:fixed;border-radius:50%;pointer-events:none;filter:blur(85px);z-index:0;animation:drift 14s ease-in-out infinite alternate;}
+        .o1{width:450px;height:450px;background:rgba(45,212,191,0.1);top:-150px;left:-150px;}
+        .o2{width:550px;height:550px;background:rgba(132,204,22,0.07);bottom:-200px;right:-200px;animation-delay:-7s;}
+        .o3{width:300px;height:300px;background:rgba(16,185,129,0.06);top:40%;left:30%;animation-delay:-3s;}
+        .scanline{position:fixed;top:-5px;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,rgba(45,212,191,0.55),transparent);z-index:9998;pointer-events:none;animation:scan 6s linear infinite;}
+
+        /* ══ FLYING PLANES ══ */
+        .plane{position:fixed;z-index:1;pointer-events:none;color:rgba(45,212,191,0.18);filter:drop-shadow(0 0 8px rgba(45,212,191,0.4));}
+        .p1{font-size:clamp(40px,8vw,80px);animation:flyR 32s linear infinite;}
+        .p2{font-size:clamp(28px,5vw,55px);animation:flyL 42s linear infinite;animation-delay:-18s;opacity:0.7;}
+
+        /* ══ RADAR ══ */
+        .radar-wrap{position:fixed;bottom:30px;right:16px;width:clamp(70px,12vw,120px);height:clamp(70px,12vw,120px);z-index:2;pointer-events:none;opacity:0.5;}
+        .radar{width:100%;height:100%;border-radius:50%;border:1px solid rgba(45,212,191,0.4);background:rgba(4,13,8,0.5);position:relative;overflow:hidden;box-shadow:0 0 15px rgba(45,212,191,0.15);}
+        .radar::before{content:'';position:absolute;top:50%;left:0;width:100%;height:1px;background:rgba(45,212,191,0.25);}
+        .radar::after{content:'';position:absolute;left:50%;top:0;width:1px;height:100%;background:rgba(45,212,191,0.25);}
+        .radar-inner{position:absolute;top:25%;left:25%;width:50%;height:50%;border-radius:50%;border:1px solid rgba(45,212,191,0.2);}
+        .radar-sweep{position:absolute;top:50%;left:50%;width:50%;height:50%;background:conic-gradient(from 0deg,transparent 60%,rgba(45,212,191,0.8) 100%);transform-origin:0% 0%;animation:radarSpin 3s linear infinite;}
+        .blip{position:absolute;width:5px;height:5px;background:var(--lime);border-radius:50%;box-shadow:0 0 8px var(--lime);opacity:0;}
+        .b1{top:35%;left:65%;animation:blipF 3s infinite 0.5s;}
+        .b2{top:70%;left:38%;animation:blipF 3s infinite 2s;}
+        .b3{top:38%;left:22%;animation:blipF 3s infinite 1.2s;}
+
+        /* ══ RUNWAY LIGHTS ══ */
+        .runway{position:fixed;bottom:0;left:0;width:100%;height:8px;display:flex;justify-content:space-around;z-index:3;pointer-events:none;align-items:center;}
+        .rl{width:5px;height:5px;border-radius:50%;background:#EAB308;box-shadow:0 0 7px #EAB308;animation:rlFlash 1.5s infinite alternate;}
+        .rl:nth-child(even){background:#EF4444;box-shadow:0 0 7px #EF4444;animation-delay:0.75s;}
+
+        /* ══ ALTITUDE TICKER ══ */
+        .alt-tick{position:fixed;right:4px;top:20vh;height:60vh;width:24px;overflow:hidden;z-index:2;pointer-events:none;font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(45,212,191,0.45);}
+        .alt-inner{display:flex;flex-direction:column;gap:36px;animation:tickScroll 20s linear infinite;}
+        .alt-inner span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:2px;}
+
+        /* ══ LAYOUT ══ */
+        .wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:20px 16px 60px;}
+
+        /* ══ HEADER ══ */
+        .header{background:rgba(4,25,15,0.85);backdrop-filter:blur(18px);border:1px solid rgba(45,212,191,0.22);border-radius:var(--r);padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,0.04);animation:fadeDown 0.7s ease forwards;overflow:hidden;position:relative;}
+        .header::after{content:'';position:absolute;top:0;left:-100%;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.05),transparent);transform:skewX(-18deg);animation:shine 8s infinite;}
+        .hleft{display:flex;align-items:center;gap:14px;}
+        .hlogo{width:48px;height:48px;border-radius:11px;background:linear-gradient(135deg,var(--teal),var(--em));display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex-shrink:0;box-shadow:var(--glow);animation:logoPulse 3s ease-in-out infinite;}
+        .htitle{font-size:clamp(15px,3.5vw,20px);font-weight:700;letter-spacing:2.5px;color:#fff;text-shadow:0 0 12px rgba(45,212,191,0.7);line-height:1.2;}
+        .hsub{font-family:'Share Tech Mono',monospace;font-size:clamp(9px,2vw,11px);color:var(--lime);letter-spacing:2px;margin-top:3px;}
+        .hbadge{display:flex;align-items:center;gap:7px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);padding:7px 13px;border-radius:20px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--em);white-space:nowrap;flex-shrink:0;}
+        .dot{width:8px;height:8px;background:var(--em);border-radius:50%;animation:pulse 1.8s infinite;}
+
+        /* ══ CLOCK BAR ══ */
+        .clock-bar{background:rgba(4,25,15,0.55);border:1px solid rgba(255,255,255,0.05);border-radius:var(--rs);padding:9px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;animation:fadeDown 0.8s 0.1s ease both;}
+        .ci{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);}
+        .ci i{color:var(--teal);font-size:12px;}
+        .cv{font-family:'Share Tech Mono',monospace;color:var(--text);font-size:12px;}
+        #clk{color:var(--lime);}
+
+        /* ══ SEARCH ══ */
+        .sbar{position:relative;margin-bottom:14px;animation:fadeUp 0.6s 0.15s ease both;}
+        .sbar input{width:100%;background:rgba(11,25,18,0.88);border:1px solid rgba(45,212,191,0.18);border-radius:var(--rs);padding:11px 15px 11px 42px;color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none;transition:border-color 0.3s,box-shadow 0.3s;}
+        .sbar input:focus{border-color:var(--teal);box-shadow:var(--glow);}
+        .sbar input::placeholder{color:var(--muted);}
+        .sbar i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--teal);font-size:13px;}
+
+        /* ══ DIVIDER ══ */
+        .divider{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);}
+        .divider::before,.divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(45,212,191,0.22),transparent);}
+        .dico{font-size:12px;color:var(--teal);animation:spinY 8s linear infinite;}
+
+        /* ══ CARDS ══ */
+        .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.05);border-left:3px solid var(--teal);border-radius:var(--r);padding:20px 22px;margin-bottom:13px;box-shadow:0 8px 32px rgba(0,0,0,0.28);opacity:0;animation:fadeUp 0.6s ease forwards;transition:transform 0.3s,box-shadow 0.3s,border-color 0.3s,background 0.3s;position:relative;overflow:hidden;}
+        .card::after{content:'';position:absolute;top:0;right:0;width:80px;height:80px;background:radial-gradient(circle,rgba(45,212,191,0.05) 0%,transparent 70%);pointer-events:none;}
+        .card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(45,212,191,0.14);border-left-color:var(--lime);background:rgba(10,30,20,0.9);}
+        .card.hidden{display:none;}
+        .ctitle{font-size:13px;font-weight:700;color:var(--teal);letter-spacing:1.5px;text-transform:uppercase;display:flex;align-items:center;gap:9px;margin-bottom:15px;text-shadow:0 0 8px rgba(45,212,191,0.35);}
+        .ctitle i{animation:rotIcon 12s linear infinite;display:inline-block;color:var(--lime);}
+
+        /* ══ BUTTONS ══ */
+        .bgrp{display:flex;flex-wrap:wrap;gap:9px;}
+        .btn{background:rgba(255,255,255,0.03);color:var(--text);border:1px solid rgba(255,255,255,0.08);padding:10px 16px;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;border-radius:var(--rs);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all 0.25s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden;letter-spacing:0.3px;white-space:nowrap;}
+        .btn i.ic{font-size:14px;color:var(--teal);transition:color 0.25s,transform 0.3s;flex-shrink:0;}
+        .btn i.chv{font-size:11px;color:var(--muted);margin-left:auto;flex-shrink:0;transition:transform 0.3s;}
+        .btn i.chv.open{transform:rotate(180deg);}
+        .btn i.lck{font-size:10px;color:var(--muted);opacity:0.55;flex-shrink:0;}
+        .btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(45,212,191,0.06),transparent);transform:translateX(-100%);transition:transform 0.5s;}
+        .btn:hover::before{transform:translateX(100%);}
+        .btn:hover{background:rgba(45,212,191,0.12);border-color:var(--teal);color:#fff;transform:translateY(-2px);box-shadow:var(--glow);}
+        .btn:hover i.ic{color:#fff;text-shadow:0 0 6px rgba(255,255,255,0.7);transform:scale(1.12);}
+        .bsub{font-size:11px;padding:9px 13px;background:rgba(0,0,0,0.22);border-color:rgba(255,255,255,0.05);}
+        .abadge{background:rgba(45,212,191,0.15);color:var(--lime);padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;border:1px solid rgba(45,212,191,0.35);margin-left:auto;letter-spacing:1px;font-family:'Share Tech Mono',monospace;flex-shrink:0;}
+
+        /* ══ SUBMENU ══ */
+        .smenu{display:none;width:100%;margin-top:11px;padding:13px;background:rgba(0,0,0,0.35);border-radius:var(--rs);gap:8px;flex-wrap:wrap;border:1px solid rgba(255,255,255,0.04);transform-origin:top;}
+        .smenu.active{display:flex;animation:slideOpen 0.35s cubic-bezier(0.175,0.885,0.32,1.275) forwards;}
+        .nested{background:rgba(10,40,28,0.65);border-left:2px dashed rgba(45,212,191,0.35);margin-left:8px;}
+        .arow{display:flex;gap:8px;width:100%;flex-wrap:wrap;}
+        .arow .btn{flex:1 1 100px;justify-content:center;}
+
+        /* ══ MODAL ══ */
+        .modal-ov{position:fixed;inset:0;background:rgba(4,13,8,0.94);z-index:20000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(14px);padding:16px;}
+        .modal-ov.show{display:flex;}
+        .modal-box{background:rgba(11,25,18,0.98);border:1px solid rgba(45,212,191,0.42);border-radius:var(--r);padding:30px 26px;width:100%;max-width:330px;text-align:center;box-shadow:var(--glow),0 20px 60px rgba(0,0,0,0.65);animation:modalIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards;}
+        .mico{width:54px;height:54px;border-radius:50%;background:rgba(45,212,191,0.1);border:1px solid rgba(45,212,191,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;color:var(--teal);animation:logoPulse 2s ease-in-out infinite;}
+        .mtitle{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--teal);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;}
+        .msub{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.5;}
+        .minput{width:100%;background:rgba(0,0,0,0.55);border:1px solid rgba(45,212,191,0.3);padding:12px 15px;border-radius:var(--rs);color:#fff;font-family:'Share Tech Mono',monospace;font-size:18px;letter-spacing:4px;text-align:center;outline:none;transition:border-color 0.3s,box-shadow 0.3s;margin-bottom:8px;}
+        .minput:focus{border-color:var(--teal);box-shadow:var(--glow);}
+        .minput.err{border-color:#E24B4A;box-shadow:0 0 12px rgba(226,75,74,0.3);animation:shake 0.4s;}
+        .merr{font-size:11px;color:#E24B4A;margin-bottom:10px;min-height:15px;}
+        .mbtns{display:flex;gap:9px;}
+        .mbtn{flex:1;padding:10px;border-radius:var(--rs);cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;border:1px solid transparent;transition:all 0.25s;}
+        .mcancel{background:transparent;border-color:rgba(255,255,255,0.1);color:var(--muted);}
+        .mcancel:hover{border-color:rgba(255,255,255,0.25);color:var(--text);}
+        .mok{background:var(--teal);color:#040d08;}
+        .mok:hover{background:#5ee8d9;transform:translateY(-1px);}
+
+        /* ══ FOOTER ══ */
+        .footer{text-align:center;margin-top:36px;padding:18px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1px;border-top:1px solid rgba(255,255,255,0.04);}
+        .footer span{color:var(--teal);}
+        .fplane{display:inline-block;animation:fplaneAnim 3s ease-in-out infinite;}
+
+        /* ══ TOAST ══ */
+        #toast{visibility:hidden;position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:rgba(4,25,15,0.97);border:1px solid var(--teal);color:var(--teal);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:600;z-index:11000;display:flex;align-items:center;gap:8px;opacity:0;transition:all 0.4s cubic-bezier(0.68,-0.55,0.265,1.55);backdrop-filter:blur(10px);box-shadow:var(--glow),0 10px 30px rgba(0,0,0,0.5);max-width:92vw;}
+        #toast.show{visibility:visible;opacity:1;transform:translateX(-50%) translateY(0);}
+        #toast.terr{border-color:#E24B4A;color:#E24B4A;box-shadow:0 0 20px rgba(226,75,74,0.3);}
+
+        /* ══ KEYFRAMES ══ */
+        @keyframes scan{from{top:-5px;}to{top:105%;}}
+        @keyframes drift{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,60px) scale(1.08);}}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+        @keyframes fadeDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+        @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.6);}50%{box-shadow:0 0 0 7px rgba(16,185,129,0);}}
+        @keyframes shine{0%,100%{left:-100%;}40%,60%{left:200%;}}
+        @keyframes slideOpen{from{opacity:0;transform:scaleY(0.9) translateY(-8px);}to{opacity:1;transform:scaleY(1) translateY(0);}}
+        @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-10px);}75%{transform:translateX(10px);}}
+        @keyframes modalIn{from{opacity:0;transform:scale(0.9) translateY(16px);}to{opacity:1;transform:scale(1) translateY(0);}}
+        @keyframes radarSpin{to{transform:rotate(360deg);}}
+        @keyframes blipF{0%,10%{opacity:1;transform:scale(1.6);}20%,100%{opacity:0;transform:scale(1);}}
+        @keyframes flyR{0%{transform:translate(-10vw,20vh) rotate(10deg) scale(0.65);opacity:0;}5%{opacity:1;}95%{opacity:1;}100%{transform:translate(115vw,5vh) rotate(10deg) scale(0.65);opacity:0;}}
+        @keyframes flyL{0%{transform:translate(115vw,58vh) scaleX(-1) rotate(8deg) scale(0.8);opacity:0;}5%{opacity:0.65;}95%{opacity:0.65;}100%{transform:translate(-10vw,40vh) scaleX(-1) rotate(8deg) scale(0.8);opacity:0;}}
+        @keyframes rlFlash{0%{opacity:0.1;}100%{opacity:0.9;}}
+        @keyframes tickScroll{from{transform:translateY(100%);}to{transform:translateY(-100%);}}
+        @keyframes logoPulse{0%,100%{box-shadow:var(--glow);}50%{box-shadow:0 0 28px rgba(45,212,191,0.6);}}
+        @keyframes rotIcon{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+        @keyframes spinY{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+        @keyframes fplaneAnim{0%,100%{transform:translateX(0) translateY(0);}50%{transform:translateX(5px) translateY(-3px);}}
+
+        /* ══ RESPONSIVE ══ */
+        @media(max-width:600px){
+            body{padding-top:52px;}
+            .status-bar{font-size:9px;gap:6px;padding:7px 10px;}
+            .header{flex-direction:column;align-items:flex-start;}
+            .hbadge{align-self:flex-start;}
+            .card{padding:14px 13px;}
+            .btn{flex:1 1 auto;font-size:11px;padding:9px 11px;}
+            .clock-bar{justify-content:center;}
+            .radar-wrap{width:70px;height:70px;bottom:20px;right:8px;}
+            .alt-tick{display:none;}
+        }
+        @media(max-width:380px){
+            .htitle{font-size:14px;letter-spacing:1.5px;}
+            .status-bar span:nth-child(2){display:none;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ FIXED TOP STATUS BAR ══ -->
+<div class="status-bar">
+    <span><i class="fa-solid fa-plane"></i> AIRLINES: 3 ACTIVE</span>
+    <span><i class="fa-solid fa-location-crosshairs"></i> STATION: CGK / T3</span>
+    <span><div class="sb-dot"></div> SYSTEM: ONLINE</span>
+    <span id="sb-clock"><i class="fa-regular fa-clock"></i> 00:00:00 WIB</span>
+</div>
+
+<!-- BG LAYERS -->
+<div class="bg-layer"></div>
+<div class="grid-bg"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+<div class="scanline"></div>
+
+<!-- FLYING PLANES -->
+<div class="plane p1"><i class="fa-solid fa-plane"></i></div>
+<div class="plane p2"><i class="fa-solid fa-plane"></i></div>
+
+<!-- RADAR -->
+<div class="radar-wrap">
+    <div class="radar">
+        <div class="radar-inner"></div>
+        <div class="radar-sweep"></div>
+        <div class="blip b1"></div>
+        <div class="blip b2"></div>
+        <div class="blip b3"></div>
+    </div>
+</div>
+
+<!-- RUNWAY LIGHTS -->
+<div class="runway" id="runway"></div>
+
+<!-- ALTITUDE TICKER -->
+<div class="alt-tick">
+    <div class="alt-inner" id="altick"></div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div class="modal-ov" id="modal">
+    <div class="modal-box">
+        <div class="mico"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="mtitle">Otoritas Diperlukan</div>
+        <div class="msub">Masukkan kunci akses untuk membuka<br>menu Controller / Leader</div>
+        <input type="password" class="minput" id="pass" placeholder="••••••••" maxlength="20">
+        <div class="merr" id="merr"></div>
+        <div class="mbtns">
+            <button class="mbtn mcancel" onclick="closeM()">BATAL</button>
+            <button class="mbtn mok" onclick="confirmM()">KONFIRMASI</button>
+        </div>
+    </div>
+</div>
+
+<div class="wrap">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="hleft">
+            <div class="hlogo"><i class="fa-solid fa-plane-circle-check"></i></div>
+            <div>
+                <div class="htitle">UNIT MO LCC</div>
+                <div class="hsub">AIRSIDE COMMAND CENTER &bull; T3 CGK</div>
+            </div>
+        </div>
+        <div class="hbadge"><div class="dot"></div> SYSTEM ONLINE</div>
+    </div>
+
+    <!-- CLOCK BAR -->
+    <div class="clock-bar">
+        <div class="ci"><i class="fa-solid fa-clock"></i><span>WIB</span><span class="cv" id="clk">--:--:--</span></div>
+        <div class="ci"><i class="fa-solid fa-calendar-days"></i><span class="cv" id="dtt">--</span></div>
+        <div class="ci"><i class="fa-solid fa-location-dot"></i><span class="cv">CGK / WIII</span></div>
+        <div class="ci"><i class="fa-solid fa-tower-broadcast"></i><span class="cv">GAPURA ANGKASA</span></div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="sbar">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="srch" placeholder="Cari fitur, dokumen, atau menu..." autocomplete="off">
+    </div>
+
+    <!-- ══ GAPURA ANGKASA ══ -->
+    <div class="divider"><i class="fa-solid fa-building-shield dico"></i> PT. GAPURA ANGKASA <i class="fa-solid fa-building-shield dico"></i></div>
+
+    <div class="card" data-s="gapura angkasa budaya perusahaan struktur organisasi dokumen internal eksternal wi iata igom">
+        <div class="ctitle"><i class="fa-solid fa-building-shield"></i> PT. GAPURA ANGKASA</div>
+        <div class="bgrp">
+            <a href="https://drive.google.com/file/d/1W4xzjGcLj56waUgclv1c4RdDrVTUlfAi/view?usp=sharing" target="_blank" class="btn" onclick="toast('Mengakses Budaya Perusahaan...')">
+                <i class="fa-solid fa-handshake-angle ic"></i> BUDAYA PERUSAHAAN
+            </a>
+            <a href="https://drive.google.com/file/d/1UBwhfXs72BgynNSHUzO2TUh7x2NyeyBx/view?usp=sharing" target="_blank" class="btn" onclick="toast('Mengakses Struktur Organisasi CGK...')">
+                <i class="fa-solid fa-sitemap ic"></i> STRUKTUR ORGANISASI CGK
+            </a>
+            <a href="#" class="btn" onclick="tog(event,'s-doki')">
+                <i class="fa-solid fa-file-shield ic"></i> DOKUMEN INTERNAL
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-doki"></i>
+            </a>
+            <a href="#" class="btn" onclick="tog(event,'s-doke')">
+                <i class="fa-solid fa-file-export ic"></i> DOKUMEN EKSTERNAL
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-doke"></i>
+            </a>
+        </div>
+        <div id="s-doki" class="smenu">
+            <a href="https://drive.google.com/drive/folders/1H_yp_e-W4VxYSu66H6ue3bY62h2BaZcA?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses WI English Version...')"><i class="fa-solid fa-language ic"></i> WI ENGLISH VERSION</a>
+            <a href="https://drive.google.com/drive/folders/1f5tjiLB_jFRCo42h4ez30eGdYlKTa2Mt?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses WI Indonesia Version...')"><i class="fa-solid fa-language ic"></i> WI INDONESIA VERSION</a>
+        </div>
+        <div id="s-doke" class="smenu">
+            <a href="https://drive.google.com/file/d/1lnkKO7MAu8z96Xu_uL-naZ3pyY8ndrtM/view?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses AHM IATA...')"><i class="fa-solid fa-book-atlas ic"></i> AHM IATA</a>
+            <a href="https://drive.google.com/file/d/10F2qsU050GAYuRpeNUH1akA67I-R79cs/view?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses IGOM...')"><i class="fa-solid fa-book-open-reader ic"></i> IGOM</a>
+        </div>
+    </div>
+
+    <!-- ══ AIRSIDE OPERATIONS ══ -->
+    <div class="divider"><i class="fa-solid fa-plane dico" style="animation-duration:4s;"></i> AIRSIDE OPERATIONS <i class="fa-solid fa-plane dico" style="animation-duration:4s;"></i></div>
+
+    <div class="card" data-s="airside operations airlines pelita scoot indigo laporan roster absensi bonfuel sop kaizen ramp load master irregularity controller leader erac eldm wac bos">
+        <div class="ctitle"><i class="fa-solid fa-plane-arrival"></i> AIRSIDE OPERATIONS</div>
+        <div class="bgrp">
+            <a href="#" class="btn" onclick="tog(event,'s-al')">
+                <i class="fa-solid fa-plane-departure ic"></i> AIRLINES
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-al"></i>
+            </a>
+            <a href="#" class="btn" onclick="tog(event,'s-lap')">
+                <i class="fa-solid fa-chart-column ic"></i> LAPORAN
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-lap"></i>
+            </a>
+        </div>
+
+        <!-- AIRLINES -->
+        <div id="s-al" class="smenu">
+            <div class="arow">
+                <a href="#" class="btn bsub" onclick="tog(event,'s-ip')">
+                    <i class="fa-solid fa-plane ic"></i> PELITA AIR <span class="abadge">IP</span>
+                    <i class="fa-solid fa-chevron-down chv" id="cv-s-ip"></i>
+                </a>
+                <a href="#" class="btn bsub" onclick="tog(event,'s-tr')">
+                    <i class="fa-solid fa-plane ic"></i> SCOOT <span class="abadge">TR</span>
+                    <i class="fa-solid fa-chevron-down chv" id="cv-s-tr"></i>
+                </a>
+                <a href="#" class="btn bsub" onclick="tog(event,'s-6e')">
+                    <i class="fa-solid fa-plane ic"></i> INDIGO <span class="abadge">6E</span>
+                    <i class="fa-solid fa-chevron-down chv" id="cv-s-6e"></i>
+                </a>
+            </div>
+            <div id="s-ip" class="smenu nested" style="width:100%">
+                <a href="https://drive.google.com/drive/folders/1BGh__lD7kkMscAWWdjQ1MBncDCP8_FX6?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Load Control Pelita...')"><i class="fa-solid fa-scale-balanced ic"></i> LOAD CONTROL (PELITA)</a>
+                <a href="https://drive.google.com/drive/folders/1rDrIWSX90CGRVnep6FeN0FvrpO-xPeLe?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Dokumen Manual IP...')"><i class="fa-solid fa-book ic"></i> DOKUMEN MANUAL IP</a>
+            </div>
+            <div id="s-tr" class="smenu nested" style="width:100%">
+                <a href="https://drive.google.com/drive/folders/1lDSYquT8UujimwQL4rPLc_Fr7NtaF9vM?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Load Control Scoot...')"><i class="fa-solid fa-scale-balanced ic"></i> LOAD CONTROL (SCOOT)</a>
+            </div>
+            <div id="s-6e" class="smenu nested" style="width:100%">
+                <a href="https://drive.google.com/drive/folders/1GCnEJlHGBhJPYSQ36quA-eKbwTuhf_bm?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Load Control IndiGo...')"><i class="fa-solid fa-scale-balanced ic"></i> LOAD CONTROL (INDIGO)</a>
+            </div>
+        </div>
+
+        <!-- LAPORAN -->
+        <div id="s-lap" class="smenu">
+            <a href="https://bit.ly/3ZGjaiI" target="_blank" class="btn bsub" onclick="toast('Mengakses Roster Unit MO LCC...')"><i class="fa-solid fa-calendar-check ic"></i> ROSTER UNIT MO LCC</a>
+
+            <!-- CONTROLLER / LEADER — PASSWORD -->
+            <a href="#" class="btn bsub" style="width:100%" onclick="secureAccess(event,'s-ctrl')">
+                <i class="fa-solid fa-user-tie ic"></i> CONTROLLER / LEADER
+                <i class="fa-solid fa-lock lck"></i>
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-ctrl"></i>
+            </a>
+            <div id="s-ctrl" class="smenu nested" style="width:100%">
+                <a href="https://docs.google.com/spreadsheets/d/16yaSe1NjVUU8YrOKx-1_EZUHA-YzNVlRBIl-p63jo-I/edit?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Absensi Harian...')"><i class="fa-solid fa-clipboard-user ic"></i> ABSENSI HARIAN</a>
+                <a href="https://bit.ly/3PhGdyz" target="_blank" class="btn bsub" onclick="toast('Mengakses Rekap Ketidakhadiran...')"><i class="fa-solid fa-link ic"></i> LINK REKAP KETIDAKHADIRAN</a>
+                <a href="https://bit.ly/4rREf5w" target="_blank" class="btn bsub" onclick="toast('Mengakses Hasil Rekap Ketidakhadiran...')"><i class="fa-solid fa-square-poll-vertical ic"></i> HASIL REKAP KETIDAKHADIRAN</a>
+                <a href="https://bit.ly/BackToSOPCampaign2025" target="_blank" class="btn bsub" onclick="toast('Mengakses Back to SOP...')"><i class="fa-solid fa-rotate-left ic"></i> LINK BACK TO SOP</a>
+                <a href="https://Bit.ly/kaizen5rgpcgk" target="_blank" class="btn bsub" onclick="toast('Mengakses Kaizen 5R...')"><i class="fa-solid fa-leaf ic"></i> LINK KAIZEN 5R</a>
+                <a href="http://bit.ly/pelaporanhifcgk" target="_blank" class="btn bsub" onclick="toast('Mengakses Pelaporan HIF...')"><i class="fa-solid fa-triangle-exclamation ic"></i> LINK PELAPORAN HIF</a>
+                <a href="https://bit.ly/pelaporandoscgk" target="_blank" class="btn bsub" onclick="toast('Mengakses Pelaporan DOS...')"><i class="fa-solid fa-file-invoice ic"></i> LINK PELAPORAN DOS</a>
+                <a href="https://docs.google.com/spreadsheets/d/1v4p5Ennod_h0XkTW_RoW_m7dhLGxm3eQl_JjXLm-lEk/edit?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Rekapan E-RAMP IP/GIS...')"><i class="fa-solid fa-list-check ic"></i> REKAPAN E-RAMP IP/GIS</a>
+            </div>
+
+            <!-- RAMP HANDLING -->
+            <a href="#" class="btn bsub" style="width:100%" onclick="tog(event,'s-ramp')">
+                <i class="fa-solid fa-truck-ramp-box ic"></i> RAMP HANDLING
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-ramp"></i>
+            </a>
+            <div id="s-ramp" class="smenu nested" style="width:100%">
+                <a href="https://www.appsheet.com/start/bae3b012-83b1-4b66-82dd-0193224f5af3#appName=E-RAC-270793508&group=%5B%5D&page=fastTable&search=&sort=%5B%5D&table=E-RAC&userfilters=%5B%5B%22attribute%22%2C%22DATE%22%2C%7B%22start%22%3A%2204%2F12%2F2026+00%3A05%3A00%22%2C%22end%22%3A%2204%2F12%2F2026+23%3A00%3A00%22%7D%5D%2C%5B%22attribute%22%2C%22STATION%22%2C%7B%22CGK%22%3Atrue%7D%5D%5D&view=E-RAC" target="_blank" class="btn bsub" onclick="toast('Mengakses E-RAC IP...')"><i class="fa-solid fa-clipboard-check ic"></i> E-RAC IP</a>
+                <a href="https://pas.pelita-air.com/#" target="_blank" class="btn bsub" onclick="toast('Mengakses E-LDM IP...')"><i class="fa-solid fa-paper-plane ic"></i> E-LDM IP</a>
+                <a href="https://linktr.ee/WACGPCGK" target="_blank" class="btn bsub" onclick="toast('Mengakses Link WAC...')"><i class="fa-solid fa-file-contract ic"></i> LINK WAC</a>
+                <a href="https://drive.google.com/drive/folders/1LHKsCKJUrcawSH9GNGXy4bHMagvb_kQ7?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Rekap Bonfuel...')"><i class="fa-solid fa-gas-pump ic"></i> LINK REKAP BONFUEL</a>
+                <a href="https://drive.google.com/file/d/12OtsKFWR9ZLsL_zCXKuLBSty5xdzqyp4/view?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Form B.O.S...')"><i class="fa-solid fa-clipboard-list ic"></i> FORM B.O.S</a>
+            </div>
+
+            <!-- LOAD MASTER -->
+            <a href="#" class="btn bsub" style="width:100%" onclick="tog(event,'s-lm')">
+                <i class="fa-solid fa-weight-hanging ic"></i> LOAD MASTER
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-lm"></i>
+            </a>
+            <div id="s-lm" class="smenu nested" style="width:100%">
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSeFVEXhUTjNJ5A3yFwJcKdAlzs236iB253BAgjEXC3mbucvEQ/viewform?usp=dialog" target="_blank" class="btn bsub" onclick="toast('Membuka Link Daily Check CBL...')"><i class="fa-solid fa-file-circle-check ic"></i> LINK DAILY CHECK CBL</a>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLScVnmFw_urNzjZ2WARXOqtf3ggTEoMG3Ny_Vsixc_QOiHv--A/viewform?usp=dialog" target="_blank" class="btn bsub" onclick="toast('Membuka Link RDT...')"><i class="fa-solid fa-file-lines ic"></i> LINK RDT</a>
+                <a href="https://linktr.ee/WACGPCGK" target="_blank" class="btn bsub" onclick="toast('Mengakses Link WAC Load Master...')"><i class="fa-solid fa-file-contract ic"></i> LINK WAC</a>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSfGGyI7Z8jGPounHn-ygxQY5U-lsLC10FGVEwZ_ns912k-img/viewform?usp=header" target="_blank" class="btn bsub" onclick="toast('Mengakses Laporan Irregularity Pelita...')"><i class="fa-solid fa-triangle-exclamation ic"></i> LINK LAPORAN IRREGULARITY PELITA (IP)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ DATA CENTER ══ -->
+    <div class="divider"><i class="fa-solid fa-database dico"></i> DATA CENTER & WORKING TOOLS <i class="fa-solid fa-database dico"></i></div>
+
+    <div class="card" data-s="data center staf seragam loa lic lisensi brs ht skill personal diri">
+        <div class="ctitle"><i class="fa-solid fa-id-card-clip"></i> DATA CENTER</div>
+        <div class="bgrp">
+            <a href="#" class="btn" onclick="tog(event,'s-dc')">
+                <i class="fa-solid fa-folder-open ic"></i> DATA UNIT MO LCC AIRSIDE
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-dc"></i>
+            </a>
+        </div>
+        <div id="s-dc" class="smenu">
+            <a href="https://drive.google.com/drive/folders/1QYWpjYTUDuqx89XR8WoAG6Tsji3RNIAH?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Data Diri Staf...')"><i class="fa-solid fa-users ic"></i> DATA DIRI STAF</a>
+            <a href="https://docs.google.com/spreadsheets/d/1p13hbesBYJ9LrSAvE06mVm_vngp8MsGZBSuCD86hQ_Y/edit?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Membuka Data Seragam...')"><i class="fa-solid fa-shirt ic"></i> DATA SERAGAM</a>
+            <a href="https://docs.google.com/spreadsheets/d/1sNzGxKfsIrv14cT9QnriJmz-KbU-1Wues86oHWgMpDI/edit?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Membuka Data LOA/LIC Pelita...')"><i class="fa-solid fa-file-signature ic"></i> DATA LOA/LIC PELITA (IP)</a>
+            <a href="https://drive.google.com/drive/folders/1Qz91x8PYujo_R7_z624B8FC_DSWxkUlV?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Data Lisensi...')"><i class="fa-solid fa-id-badge ic"></i> DATA LISENSI</a>
+            <a href="https://docs.google.com/spreadsheets/d/1vZHQkllpzVQUF7XNeqsn1lu15qSTfxkB/edit?usp=sharing&ouid=112353001470804859891&rtpof=true&sd=true" target="_blank" class="btn bsub" onclick="toast('Mengakses Data Unit BRS & HT...')"><i class="fa-solid fa-walkie-talkie ic"></i> DATA UNIT BRS & HT</a>
+            <a href="https://drive.google.com/drive/folders/1X_MbXYCt9hQmaEaio9yJCt7RhT6DyZ0-?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Mengakses Data Skill per Staf...')"><i class="fa-solid fa-id-card-clip ic"></i> DATA SKILL PER STAF</a>
+        </div>
+    </div>
+
+    <!-- ══ WORKING TOOLS ══ -->
+    <div class="card" data-s="working tools gse daily check cbl dashboard rdt">
+        <div class="ctitle"><i class="fa-solid fa-toolbox"></i> WORKING TOOLS</div>
+        <div class="bgrp">
+            <a href="#" class="btn" onclick="tog(event,'s-gse')">
+                <i class="fa-solid fa-folder-open ic"></i> DATA GSE UNIT MO LCC
+                <i class="fa-solid fa-chevron-down chv" id="cv-s-gse"></i>
+            </a>
+        </div>
+        <div id="s-gse" class="smenu">
+            <a href="https://docs.google.com/spreadsheets/d/1tUOfZr0xZQqzIQs9d9RKHRShew4We3GKkyRcvPYUQjM/edit?usp=sharing" target="_blank" class="btn bsub" onclick="toast('Membuka Hasil Daily Check & Data Base CBL...')"><i class="fa-solid fa-clipboard-list ic"></i> HASIL DAILY CHECK & DATA BASE CBL</a>
+            <a href="https://lookerstudio.google.com/reporting/758b2135-66d6-4f90-af99-0bec1c37c092" target="_blank" class="btn bsub" onclick="toast('Membuka Dashboard Daily Check CBL...')"><i class="fa-solid fa-chart-line ic"></i> DASHBOARD HASIL DAILY CHECK CBL</a>
+        </div>
+    </div>
+
+    <div class="footer">
+        <span class="fplane">✈</span>
+        <span>UNIT MO LCC</span> &bull; AIRSIDE COMMAND CENTER &bull; T3 CGK &bull; <span>PT. GAPURA ANGKASA</span>
+        <span class="fplane">✈</span>
+    </div>
+</div>
+
+<div id="toast"><i class="fa-solid fa-circle-check" id="tico"></i> <span id="tmsg">-</span></div>
+
+<script>
+    /* CLOCK */
+    function updC(){
+        const n=new Date();
+        const D=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+        const M=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        const t=n.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        document.getElementById('clk').textContent=t;
+        document.getElementById('sb-clock').innerHTML=`<i class="fa-regular fa-clock"></i> ${t} WIB`;
+        document.getElementById('dtt').textContent=D[n.getDay()]+', '+n.getDate()+' '+M[n.getMonth()]+' '+n.getFullYear();
+    }
+    updC(); setInterval(updC,1000);
+
+    /* RUNWAY LIGHTS */
+    const rw=document.getElementById('runway');
+    for(let i=0;i<60;i++){
+        const d=document.createElement('div');
+        d.className='rl';
+        d.style.animationDelay=(i*0.05)+'s';
+        rw.appendChild(d);
+    }
+
+    /* ALTITUDE TICKER */
+    const alts=['FL350','FL330','FL280','FL250','FL210','FL180','FL150','FL120','FL100','FL080','FL060','GND'];
+    const at=document.getElementById('altick');
+    [...alts,...alts].forEach(v=>{const s=document.createElement('span');s.textContent=v;at.appendChild(s);});
+
+    /* CARD DELAYS */
+    document.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=(0.1+i*0.12)+'s');
+
+    /* TOGGLE */
+    function tog(e,id){
+        if(e){e.preventDefault();e.stopPropagation();}
+        const m=document.getElementById(id);
+        const c=document.getElementById('cv-'+id);
+        if(!m)return;
+        const o=m.classList.contains('active');
+        m.classList.toggle('active');
+        if(c)c.classList.toggle('open',!o);
+    }
+
+    /* PASSWORD */
+    let pendId='',pendEvt=null;
+    function secureAccess(e,id){
+        if(e){e.preventDefault();e.stopPropagation();}
+        const m=document.getElementById(id);
+        if(m&&m.classList.contains('active')){tog(e,id);return;}
+        pendId=id;pendEvt=e;
+        const mo=document.getElementById('modal');
+        const inp=document.getElementById('pass');
+        const err=document.getElementById('merr');
+        inp.value='';err.textContent='';inp.classList.remove('err');
+        mo.classList.add('show');
+        setTimeout(()=>inp.focus(),120);
+    }
+    function closeM(){
+        document.getElementById('modal').classList.remove('show');
+        document.getElementById('pass').value='';
+        document.getElementById('merr').textContent='';
+        document.getElementById('pass').classList.remove('err');
+    }
+    function confirmM(){
+        const v=document.getElementById('pass').value;
+        const KEY='MOLCCG58';
+        const inp=document.getElementById('pass');
+        const err=document.getElementById('merr');
+        if(v===KEY){
+            closeM();
+            toast('Akses diterima. Selamat datang, Pemimpin.');
+            tog(pendEvt,pendId);
+        } else {
+            inp.classList.remove('err');
+            void inp.offsetWidth;
+            inp.classList.add('err');
+            err.textContent='Kunci salah. Coba lagi.';
+            inp.value='';
+            setTimeout(()=>inp.classList.remove('err'),600);
+            toastErr('Akses Ditolak. Kunci Salah.');
+        }
+    }
+    document.getElementById('pass').addEventListener('keydown',e=>{
+        if(e.key==='Enter')confirmM();
+        if(e.key==='Escape')closeM();
+    });
+    document.getElementById('modal').addEventListener('click',e=>{
+        if(e.target===document.getElementById('modal'))closeM();
+    });
+
+    /* TOAST */
+    let tt;
+    function toast(msg,isErr=false){
+        const el=document.getElementById('toast');
+        const ic=document.getElementById('tico');
+        document.getElementById('tmsg').textContent=msg;
+        el.classList.remove('show','terr');
+        ic.className=isErr?'fa-solid fa-circle-xmark':'fa-solid fa-circle-check';
+        if(isErr)el.classList.add('terr');
+        void el.offsetWidth;
+        el.classList.add('show');
+        clearTimeout(tt);
+        tt=setTimeout(()=>el.classList.remove('show','terr'),3000);
+    }
+    function toastErr(msg){toast(msg,true);}
+
+    /* SEARCH */
+    document.getElementById('srch').addEventListener('input',function(){
+        const q=this.value.toLowerCase().trim();
+        document.querySelectorAll('.card').forEach(c=>{
+            const kw=(c.dataset.s||'')+' '+c.innerText;
+            c.classList.toggle('hidden',q.length>0&&!kw.toLowerCase().includes(q));
+        });
+    });
+</script>
+</body>
+</html>
