@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Airside Command Center — Unit MO LCC</title>
-<meta name="claude:search" content="Dasbor tautan bertema radar bandara untuk Unit MO LCC Airside di terminal 3 Bandara Soekarno-Hatta (CGK). Berisi menu dokumen perusahaan, airlines, laporan, ramp handling, load master, data staf, dan alat kerja GSE. Tampilan gelap hijau-teal dengan pesawat terbang, radar, dan lampu landasan beranimasi. Mirip portal intranet atau launcher tautan.">
+<meta name="claude:search" content="Dasbor tautan bertema radar bandara untuk Unit MO LCC Airside di terminal 3 Bandara Soekarno-Hatta (CGK). Berisi menu dokumen perusahaan, airlines, laporan, ramp handling, load master, data staf, dan alat kerja GSE. Tampilan gelap hijau-teal dengan pesawat terbang, radar, dan lampu landasan beranimasi, plus mode exploded view 3D berlapis yang bisa dimatikan dan scroll snap antarbagian. Mirip portal intranet atau launcher tautan.">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <script defer src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/js/all.min.js"></script>
 <style>
 :root{--teal:#2DD4BF;--lime:#84CC16;--em:#10B981;--dark:#040d08;--dark2:#071a11;--card:rgba(11,25,18,0.75);--text:#E2E8F0;--muted:#94A3B8;--glow:0 0 20px rgba(45,212,191,0.35);--r:14px;--rs:8px;color-scheme:dark;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{scroll-behavior:smooth;}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity;}
+.snap{scroll-snap-align:start;scroll-margin-top:calc(56px + env(safe-area-inset-top,0px));}
 body{font-family:'Space Grotesk',system-ui,sans-serif;background:var(--dark2);color:var(--text);min-height:100vh;overflow-x:hidden;padding-top:calc(44px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
 .status-bar{position:fixed;top:0;left:0;width:100%;background:rgba(4,13,8,0.97);border-bottom:1px solid rgba(45,212,191,0.25);z-index:10000;display:flex;justify-content:center;align-items:center;gap:clamp(8px,2vw,28px);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;font-family:'Share Tech Mono',monospace;font-size:clamp(9px,1.8vw,11px);color:var(--teal);backdrop-filter:blur(12px);flex-wrap:wrap;text-align:center;letter-spacing:0.8px;}
 .status-bar span{display:flex;align-items:center;gap:5px;white-space:nowrap;}
@@ -109,6 +110,21 @@ body{font-family:'Space Grotesk',system-ui,sans-serif;background:var(--dark2);co
 #toast{visibility:hidden;position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(16px);background:rgba(4,25,15,0.97);border:1px solid var(--teal);color:var(--teal);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:600;z-index:11000;display:flex;align-items:center;gap:8px;opacity:0;transition:all 0.4s cubic-bezier(0.68,-0.55,0.265,1.55);backdrop-filter:blur(10px);box-shadow:var(--glow),0 10px 30px rgba(0,0,0,0.5);max-width:92vw;}
 #toast.show{visibility:visible;opacity:1;transform:translateX(-50%) translateY(0);}
 #toast.terr{border-color:#E24B4A;color:#E24B4A;box-shadow:0 0 20px rgba(226,75,74,0.3);}
+/* EXPLODED VIEW */
+body.xv .wrap{perspective:1300px;}
+body.xv .layer{translate:var(--tx,0px) 0 var(--tz,0px);rotate:1 0 0 var(--rx,0deg);transition:translate .18s linear,rotate .18s linear;}
+body.xv .card{overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none;transform-style:preserve-3d;background:rgba(9,24,17,0.94);border:1px solid rgba(45,212,191,0.22);border-left:3px solid var(--teal);box-shadow:0 18px 50px rgba(0,0,0,0.5);transition:transform .3s,box-shadow .3s,border-color .3s,background .3s,translate .18s linear,rotate .18s linear;}
+body.xv .card::before{content:'';position:absolute;inset:0;border:1px dashed rgba(132,204,22,0.3);border-radius:var(--r);translate:0 0 -34px;pointer-events:none;}
+body.xv .card .bgrp,body.xv .card .smenu,body.xv .card .arow{transform-style:preserve-3d;}
+body.xv .ctitle{translate:0 0 38px;transition:translate .4s;}
+body.xv .bgrp>.btn,body.xv .arow>.btn{translate:0 0 22px;}
+body.xv .smenu{translate:0 0 46px;}
+body.xv .smenu .btn{translate:0 0 16px;}
+body.xv .card:hover .ctitle{translate:0 0 64px;}
+body.xv .card:hover .bgrp>.btn{translate:0 0 44px;}
+.xv-btn{position:fixed;left:14px;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:12000;display:flex;align-items:center;gap:7px;background:rgba(4,25,15,0.95);border:1px solid var(--teal);color:var(--teal);padding:9px 13px;border-radius:20px;font:600 11px 'Share Tech Mono',monospace;letter-spacing:1px;cursor:pointer;box-shadow:var(--glow);}
+.xv-btn:hover{background:rgba(45,212,191,0.15);}
+.xv-btn[aria-pressed=false]{color:var(--muted);border-color:rgba(255,255,255,0.15);box-shadow:none;}
 @keyframes scan{from{top:-5px;}to{top:105%;}}
 @keyframes drift{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,60px) scale(1.08);}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
@@ -202,7 +218,7 @@ body{padding-top:calc(52px + env(safe-area-inset-top,0px));}
 <div class="ctitle"><i class="fa-solid fa-building-shield"></i> PT. GAPURA ANGKASA</div>
 <div class="bgrp">
 <a href="https://drive.google.com/file/d/1W4xzjGcLj56waUgclv1c4RdDrVTUlfAi/view?usp=sharing" target="_blank" class="btn" onclick="toast('Mengakses Budaya Perusahaan...')"><i class="fa-solid fa-handshake-angle ic"></i> BUDAYA PERUSAHAAN</a>
-<a href="https://drive.google.com/file/d/1UBwhfXs72BgynNSHUzO2TUh7x2NyeyBx/view?usp=sharing" target="_blank" class="btn" onclick="toast('Mengakses Struktur Organisasi CGK...')"><i class="fa-solid fa-sitemap ic"></i> STRUKTUR ORGANISASI CGK</a>
+<a href="https://drive.google.com/drive/folders/1-pjtOa83UP77-Xp-eyc7z1_ZK-sGJZa4?usp=sharing" target="_blank" class="btn" onclick="toast('Mengakses Struktur Organisasi CGK...')"><i class="fa-solid fa-sitemap ic"></i> STRUKTUR ORGANISASI CGK</a>
 <a href="#" class="btn" onclick="tog(event,'s-doki')"><i class="fa-solid fa-file-shield ic"></i> DOKUMEN INTERNAL <i class="fa-solid fa-chevron-down chv" id="cv-s-doki"></i></a>
 <a href="#" class="btn" onclick="tog(event,'s-doke')"><i class="fa-solid fa-file-export ic"></i> DOKUMEN EKSTERNAL <i class="fa-solid fa-chevron-down chv" id="cv-s-doke"></i></a>
 </div>
@@ -310,8 +326,11 @@ body{padding-top:calc(52px + env(safe-area-inset-top,0px));}
 <span class="fplane">✈</span>
 <span>UNIT MO LCC</span> &bull; AIRSIDE COMMAND CENTER &bull; T3 CGK &bull; <span>PT. GAPURA ANGKASA</span>
 <span class="fplane">✈</span>
+<div style="margin-top:10px;font-weight:700;">MADE IN <span>WDR</span></div>
 </div>
 </div>
+
+<button type="button" class="xv-btn" id="xvbtn" aria-pressed="true"><i class="fa-solid fa-cubes"></i> <span id="xvlab">EXPLODED VIEW: ON</span></button>
 
 <div id="toast"><span id="tico"></span> <span id="tmsg">-</span></div>
 
@@ -395,6 +414,45 @@ clearTimeout(tt);
 tt=setTimeout(()=>el.classList.remove('show','terr'),3000);
 }
 function toastErr(msg){toast(msg,true);}
+
+(function(){
+const layers=[...document.querySelectorAll('.header,.clock-bar,.sbar,.divider,.card,.footer')];
+layers.forEach(l=>l.classList.add('layer'));
+document.querySelectorAll('.header,.divider').forEach(e=>e.classList.add('snap'));
+const base={'header':50,'clock-bar':36,'sbar':28,'divider':18,'card':0,'footer':8};
+const wrap=document.querySelector('.wrap');
+const btn=document.getElementById('xvbtn'),lab=document.getElementById('xvlab');
+let on=!matchMedia('(prefers-reduced-motion: reduce)').matches,px=0,raf=0;
+function kind(l){for(const k in base){if(l.classList.contains(k))return k;}return 'card';}
+function render(){
+raf=0;if(!on)return;
+const vh=innerHeight,wr=wrap.getBoundingClientRect();
+wrap.style.perspectiveOrigin='50% '+(vh*0.45-wr.top)+'px';
+layers.forEach((l,i)=>{
+const cy=wr.top+l.offsetTop+l.offsetHeight/2;
+const d=Math.max(-1.2,Math.min(1.2,(cy-vh/2)/vh));
+const z=base[kind(l)]-Math.abs(d)*110;
+const dir=(i%2)?1:-1;
+l.style.setProperty('--tz',z.toFixed(1)+'px');
+l.style.setProperty('--rx',(d*-8).toFixed(2)+'deg');
+l.style.setProperty('--tx',(dir*Math.abs(d)*26+px*z*0.12).toFixed(1)+'px');
+});
+}
+function req(){if(!raf)raf=requestAnimationFrame(render);}
+function setXV(v){
+on=v;document.body.classList.toggle('xv',on);
+btn.setAttribute('aria-pressed',String(on));
+lab.textContent=on?'EXPLODED VIEW: ON':'EXPLODED VIEW: OFF';
+if(on){req();}else{layers.forEach(l=>['--tz','--rx','--tx'].forEach(p=>l.style.removeProperty(p)));wrap.style.perspectiveOrigin='';}
+}
+addEventListener('scroll',req,{passive:true});
+addEventListener('resize',req);
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;px=(e.clientX/innerWidth-0.5)*2;req();},{passive:true});
+document.addEventListener('click',()=>setTimeout(req,80));
+if(window.ResizeObserver)new ResizeObserver(req).observe(wrap);
+btn.addEventListener('click',()=>{setXV(!on);toast(on?'Exploded view aktif':'Exploded view nonaktif');});
+setXV(on);
+})();
 
 document.getElementById('srch').addEventListener('input',function(){
 const q=this.value.toLowerCase().trim();
